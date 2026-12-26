@@ -1,8 +1,10 @@
-const windowService = require("./helpers/window-service");
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const windowService = require("../helpers/window-service");
 describe("Overtype retirement ownership audit", () => {
   let main, editor, bar, leases, fragments;
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     leases = [];
     fragments = [];
     editor = await lumine.workspace.open();
@@ -38,9 +40,9 @@ describe("Overtype retirement ownership audit", () => {
     leases.push(main.consumeStatusBar(windowService(older)));
     armed = true;
     main.deactivate();
-    expect(main.statusBars?.get(newer)).toBe(replacement);
-    expect(replacement.tile?.getItem()).toBe(replacement.switch);
-    expect(bar.element.contains(replacement.switch)).toBe(true);
+    assert.equal(main.statusBars?.get(newer), replacement);
+    assert.equal(replacement.tile?.getItem(), replacement.switch);
+    assert.equal(bar.element.contains(replacement.switch), true);
   });
   it("does not restore its block cursor from a copied native mode callback after retirement", () => {
     main.unobserveEditor(editor);
@@ -55,8 +57,8 @@ describe("Overtype retirement ownership audit", () => {
     );
     main.observeEditor(editor);
     editor.setOvertypeMode(true);
-    expect(editor.isOvertypeMode()).toBe(true);
-    expect(editor.getElement().classList.contains("overtype-cursor")).toBe(false);
+    assert.equal(editor.isOvertypeMode(), true);
+    assert.equal(editor.getElement().classList.contains("overtype-cursor"), false);
   });
   it("ignores a copied real registry callback after another observer retires the activation", () => {
     main.deactivate();
@@ -73,7 +75,7 @@ describe("Overtype retirement ownership audit", () => {
     armed = true;
     const fragment = lumine.workspace.buildTextEditor();
     fragments.push(fragment);
-    expect(() => leases.push(lumine.textEditors.add(fragment, { role: "fragment" }))).not.toThrow();
-    expect(fragment.getElement().classList.contains("overtype-cursor")).toBe(false);
+    assert.doesNotThrow(() => leases.push(lumine.textEditors.add(fragment, { role: "fragment" })));
+    assert.equal(fragment.getElement().classList.contains("overtype-cursor"), false);
   });
 });

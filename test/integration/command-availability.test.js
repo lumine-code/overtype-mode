@@ -1,7 +1,9 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Overtype command availability", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("overtype-mode");
   });
   afterEach(async () => {
@@ -11,9 +13,9 @@ describe("Overtype command availability", () => {
   });
   it("distinguishes persistent global mode from an editor-dependent toggle", async () => {
     const target = lumine.workspace.getElement();
-    expect(lumine.commands.canDispatch(target, "overtype-mode:toggle-global")).toBe(true);
-    expect(lumine.commands.canDispatch(target, "overtype-mode:toggle-editor")).toBe(false);
+    assert.equal(lumine.commands.canDispatch(target, "overtype-mode:toggle-global"), true);
+    assert.equal(lumine.commands.canDispatch(target, "overtype-mode:toggle-editor"), false);
     editor = await lumine.workspace.open();
-    expect(lumine.commands.canDispatch(target, "overtype-mode:toggle-editor")).toBe(true);
+    assert.equal(lumine.commands.canDispatch(target, "overtype-mode:toggle-editor"), true);
   });
 });

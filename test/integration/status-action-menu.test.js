@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("overtype-mode status actions", () => {
   const { createRequire } = require("node:module");
   const coreRequire = createRequire(
@@ -8,7 +10,7 @@ describe("overtype-mode status actions", () => {
   const menu = () => lumine.contextMenu.templateForElement(element);
   beforeEach(async () => {
     window = lumine.workspace.getMainWindow();
-    jasmine.attachToDOM(window.getElement());
+    globalThis.attachToDOM(window.getElement());
     main = (await lumine.packages.activatePackage("overtype-mode")).mainModule;
     editor = await lumine.workspace.open();
     editor.getElement().focus();
@@ -28,45 +30,52 @@ describe("overtype-mode status actions", () => {
     lease.dispose();
     await lumine.packages.deactivatePackage("overtype-mode");
   });
-  it("exposes both checked scopes and routes Shift-click to the current editor", () => {
-    expect(menu().map((item) => item.command)).toEqual([
-      "overtype-mode:toggle-global",
-      "overtype-mode:toggle-editor",
-    ]);
-    const dispatch = spyOn(lumine.commands, "dispatch").and.callThrough();
+  it("exposes both checked scopes and routes Shift-click to the current editor", (t) => {
+    assert.deepEqual(
+      menu().map((item) => item.command),
+      ["overtype-mode:toggle-global", "overtype-mode:toggle-editor"],
+    );
+    const dispatch = t.mock.method(lumine.commands, "dispatch");
     const [tooltip] = lumine.tooltips.findTooltips(element);
-    expect(tooltip.options.keyBindingCommand).toBe("overtype-mode:toggle-global");
-    expect(tooltip.options.keyBindingExtra).toBeUndefined();
-    expect(tooltip.getTitle()).toContain("Click to toggle.");
+    assert.equal(tooltip.options.keyBindingCommand, "overtype-mode:toggle-global");
+    assert.equal(tooltip.options.keyBindingExtra, undefined);
+    assert.ok(tooltip.getTitle().includes("Click to toggle."));
     element.dispatchEvent(new MouseEvent("click", { button: 2 }));
-    expect(main.global).toBe(false);
-    expect(dispatch).not.toHaveBeenCalled();
+    assert.equal(main.global, false);
+    assert.equal(dispatch.mock.callCount(), 0);
     element.click();
-    expect(menu().map((item) => item.checked)).toEqual([true, true]);
+    assert.deepEqual(
+      menu().map((item) => item.checked),
+      [true, true],
+    );
     element.dispatchEvent(new MouseEvent("click", { button: 0, shiftKey: true }));
-    expect(dispatch.calls.allArgs().map(([, command]) => command)).toEqual(
+    assert.deepEqual(
+      dispatch.mock.calls.map((call) => call.arguments).map(([, command]) => command),
       menu().map((item) => item.command),
     );
-    expect(editor.isOvertypeMode()).toBe(false);
-    expect(menu().map((item) => item.checked)).toEqual([true, false]);
+    assert.equal(editor.isOvertypeMode(), false);
+    assert.deepEqual(
+      menu().map((item) => item.checked),
+      [true, false],
+    );
   });
   it("retires the menu and mouse handler with its lease", () => {
     lease.dispose();
-    expect(menu()).toEqual([]);
+    assert.deepEqual(menu(), []);
     element.click();
-    expect(main.global).toBe(false);
+    assert.equal(main.global, false);
   });
 
   it("shows the editor shortcut without changing the global shortcut", async () => {
-    expect(menu().map((item) => item.keyBindingLabel)).toEqual([
-      humanizeKeystroke("insert"),
-      humanizeKeystroke("alt-insert"),
-    ]);
+    assert.deepEqual(
+      menu().map((item) => item.keyBindingLabel),
+      [humanizeKeystroke("insert"), humanizeKeystroke("alt-insert")],
+    );
     await lumine.workspace.getActivePane().destroyItem(editor, true);
-    expect(menu().map((item) => item.keyBindingLabel)).toEqual([
-      humanizeKeystroke("insert"),
-      undefined,
-    ]);
+    assert.deepEqual(
+      menu().map((item) => item.keyBindingLabel),
+      [humanizeKeystroke("insert"), undefined],
+    );
   });
 
   it("does not borrow the active editor's shortcut while another surface has focus", () => {
@@ -74,11 +83,11 @@ describe("overtype-mode status actions", () => {
     window.getElement().appendChild(button);
     try {
       button.focus();
-      expect(lumine.workspace.getActiveTextEditor()).toBe(editor);
-      expect(menu().map((item) => item.keyBindingLabel)).toEqual([
-        humanizeKeystroke("insert"),
-        undefined,
-      ]);
+      assert.equal(lumine.workspace.getActiveTextEditor(), editor);
+      assert.deepEqual(
+        menu().map((item) => item.keyBindingLabel),
+        [humanizeKeystroke("insert"), undefined],
+      );
     } finally {
       button.remove();
     }
@@ -92,10 +101,10 @@ describe("overtype-mode status actions", () => {
       { target: element },
       { focusTarget: editor.getElement() },
     );
-    expect(lumine.workspace.getActiveTextEditor()).toBe(other);
-    expect(global.checked).toBe(false);
-    expect(local.enabled).toBe(true);
-    expect(local.checked).toBe(true);
+    assert.equal(lumine.workspace.getActiveTextEditor(), other);
+    assert.equal(global.checked, false);
+    assert.equal(local.enabled, true);
+    assert.equal(local.checked, true);
   });
 
   it("uses a focused embedded editor's shortcut and disables the local action without one", async () => {
@@ -112,16 +121,16 @@ describe("overtype-mode status actions", () => {
       pane.activateItem(item);
       fragment.getElement().focus();
       lumine.commands.dispatch(element, "overtype-mode:toggle-editor");
-      expect(fragment.isOvertypeMode()).toBe(true);
-      expect(editor.isOvertypeMode()).toBe(false);
-      expect(menu()[1].checked).toBe(true);
-      expect(menu()[1].keyBindingLabel).toBe(humanizeKeystroke("alt-insert"));
+      assert.equal(fragment.isOvertypeMode(), true);
+      assert.equal(editor.isOvertypeMode(), false);
+      assert.equal(menu()[1].checked, true);
+      assert.equal(menu()[1].keyBindingLabel, humanizeKeystroke("alt-insert"));
       item.getActiveEmbeddedTextEditor = () => undefined;
       window.getElement().focus();
-      expect(menu()[1].enabled).toBe(false);
-      expect(menu()[1].keyBindingLabel).toBeUndefined();
+      assert.equal(menu()[1].enabled, false);
+      assert.equal(menu()[1].keyBindingLabel, undefined);
       lumine.commands.dispatch(element, "overtype-mode:toggle-editor");
-      expect(editor.isOvertypeMode()).toBe(false);
+      assert.equal(editor.isOvertypeMode(), false);
     } finally {
       await pane.destroyItem(item, true);
       registration.dispose();
