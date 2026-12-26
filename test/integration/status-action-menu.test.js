@@ -50,7 +50,7 @@ describe("overtype-mode status actions", () => {
     );
     element.dispatchEvent(new MouseEvent("click", { button: 0, shiftKey: true }));
     assert.deepEqual(
-      dispatch.mock.calls.map((call) => call.arguments).map(([, command]) => command),
+      globalThis.callArgs(dispatch).map(([, command]) => command),
       menu().map((item) => item.command),
     );
     assert.equal(editor.isOvertypeMode(), false);
