@@ -1,11 +1,8 @@
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
+const { formatKeystroke } = require("lumine");
+
 describe("overtype-mode status actions", () => {
-  const { createRequire } = require("node:module");
-  const coreRequire = createRequire(
-    require("node:path").join(lumine.application.getResourcePath(), "package.json"),
-  );
-  const { humanizeKeystroke } = coreRequire("@lumine-code/underscore-plus");
   let main, lease, element, editor, window;
   const menu = () => lumine.contextMenu.templateForElement(element);
   beforeEach(async () => {
@@ -69,12 +66,12 @@ describe("overtype-mode status actions", () => {
   it("shows the editor shortcut without changing the global shortcut", async () => {
     assert.deepEqual(
       menu().map((item) => item.keyBindingLabel),
-      [humanizeKeystroke("insert"), humanizeKeystroke("alt-insert")],
+      [formatKeystroke("insert"), formatKeystroke("alt-insert")],
     );
     await lumine.workspace.getActivePane().destroyItem(editor, true);
     assert.deepEqual(
       menu().map((item) => item.keyBindingLabel),
-      [humanizeKeystroke("insert"), undefined],
+      [formatKeystroke("insert"), undefined],
     );
   });
 
@@ -86,7 +83,7 @@ describe("overtype-mode status actions", () => {
       assert.equal(lumine.workspace.getActiveTextEditor(), editor);
       assert.deepEqual(
         menu().map((item) => item.keyBindingLabel),
-        [humanizeKeystroke("insert"), undefined],
+        [formatKeystroke("insert"), undefined],
       );
     } finally {
       button.remove();
@@ -124,7 +121,7 @@ describe("overtype-mode status actions", () => {
       assert.equal(fragment.isOvertypeMode(), true);
       assert.equal(editor.isOvertypeMode(), false);
       assert.equal(menu()[1].checked, true);
-      assert.equal(menu()[1].keyBindingLabel, humanizeKeystroke("alt-insert"));
+      assert.equal(menu()[1].keyBindingLabel, formatKeystroke("alt-insert"));
       item.getActiveEmbeddedTextEditor = () => undefined;
       window.getElement().focus();
       assert.equal(menu()[1].enabled, false);
