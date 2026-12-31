@@ -9,6 +9,42 @@ describe("overtype-mode", () => {
     assert.equal(lumine.packages.isPackageActive("overtype-mode"), false);
   });
 
+  it("blinks the block outline without resizing the border or transitioning paint", async () => {
+    await lumine.packages.activatePackage("overtype-mode");
+    const editor = lumine.workspace.buildTextEditor({ autoHeight: false });
+    const registration = lumine.textEditors.add(editor, { role: "fragment" });
+    const element = editor.getElement();
+    element.style.cssText = "width:400px;height:120px;--syntax-cursor-color:rgb(40, 80, 120)";
+    globalThis.attachToDOM(element);
+    try {
+      element.setUpdatedSynchronously(true);
+      element.focus();
+      editor.setText("abc");
+      editor.setOvertypeMode(true);
+      const caret = element.querySelector(".cursor");
+      assert.ok(caret?.getBoundingClientRect().height > 0);
+      const layer = caret.closest(".cursors");
+      const style = getComputedStyle(caret);
+      const width = style.borderTopWidth;
+      const fill = style.backgroundColor;
+      const border = style.borderTopColor;
+      assert.ok(parseFloat(width) > 0);
+      assert.notEqual(fill, "rgba(0, 0, 0, 0)");
+      layer.classList.add("is-blinking", "blink-off");
+      assert.equal(style.borderTopColor, "rgba(0, 0, 0, 0)");
+      assert.equal(style.borderTopWidth, width);
+      assert.equal(style.backgroundColor, fill);
+      assert.ok(!caret.getAnimations().some((a) => a.transitionProperty?.startsWith("border")));
+      layer.classList.remove("is-blinking", "blink-off");
+      assert.equal(style.borderTopColor, border);
+      assert.equal(style.borderTopWidth, width);
+    } finally {
+      registration.dispose();
+      editor.destroy();
+      await lumine.packages.deactivatePackage("overtype-mode");
+    }
+  });
+
   it("keeps a menu's editor choice tied to its saved target rather than another active editor", async () => {
     await lumine.packages.activatePackage("overtype-mode");
     const workspaceElement = lumine.views.getView(lumine.workspace);
